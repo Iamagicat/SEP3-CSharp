@@ -1,0 +1,35 @@
+﻿@namespace BlazorClubClient.Components.HomeComponents
+
+<div class="search-section">
+    <input 
+        type="text" 
+        class="search-bar" 
+        placeholder="Search for clubs..."
+        @bind="SearchTerm"
+        @bind:event="oninput"
+        @bind:after="OnSearchChanged">
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback<string> OnSearchTermChanged { get; set; }
+
+    private string searchTerm = "";
+
+    public string SearchTerm
+    {
+        get => searchTerm;
+        set
+        {
+            if (searchTerm != value)
+            {
+                searchTerm = value;
+            }
+        }
+    }
+
+    private async Task OnSearchChanged()
+    {
+        await OnSearchTermChanged.InvokeAsync(SearchTerm);
+    }
+}

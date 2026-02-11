@@ -1,0 +1,168 @@
+@namespace BlazorClubClient.Components.HomeComponents
+@using Entities
+@using BlazorClubClient.Services.Contracts
+@inject IClubService ClubServiceClient
+@inject NavigationManager Nav
+
+<div class="ccf-wrapper">
+    <div class="ccf-card">
+
+        <div class="ccf-title">Create club</div>
+
+        <EditForm Model="_newClub" OnValidSubmit="HandleSubmit">
+            <DataAnnotationsValidator />
+
+            <!-- Club name -->
+            <label class="ccf-label">Introduce club name</label>
+            <InputText class="ccf-input" @bind-Value="_newClub.Name" placeholder="Club name" />
+
+            <!-- Location -->
+            <label class="ccf-label">Introduce location</label>
+            <InputText class="ccf-input" @bind-Value="_newClub.Location" placeholder="Location" />
+
+            <!-- Category -->
+            <label class="ccf-label">Choose category</label>
+            <div class="ccf-chips">
+                @foreach (var c in Categories)
+                {
+                    <button type="button"
+                            class="ccf-chip @(IsSelected(c) ? "selected" : "")"
+                            @onclick="@(() => SelectCategory(c))">
+                        @c
+                    </button>
+                }
+            </div>
+
+            @if (IsSelected("Other"))
+            {
+                <label class="ccf-label">Write a new category</label>
+                <InputText class="ccf-input"
+                           @bind-Value="_customCategory"
+                           placeholder="e.g. Science, Photography..."
+                           disabled="@_isSubmitting" />
+
+                @if (!string.IsNullOrWhiteSpace(_customCategoryError))
+                {
+                    <div class="ccf-message ccf-error">❌ @_customCategoryError</div>
+                }
+            }
+            <!-- Description -->
+            <label class="ccf-label">Introduce description</label>
+            <InputTextArea class="ccf-textarea"
+                           @bind-Value="_newClub.Description"
+                           placeholder="Description"
+                           rows="7" />
+
+            <!-- Actions -->
+            <div class="ccf-actions">
+                <button type="submit" class="ccf-primary" disabled="@_isSubmitting">
+                    @(_isSubmitting ? "Creating..." : "Create Club")
+                </button>
+
+                <button type="button" class="ccf-cancel" @onclick="Cancel" disabled="@_isSubmitting">
+                    Cancel
+                </button>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_error))
+            {
+                <div class="ccf-message ccf-error">❌ @_error</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(_success))
+            {
+                <div class="ccf-message ccf-success">✅ @_success</div>
+            }
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback<Club> OnCreated { get; set; }
+    [Parameter] public string? CancelNavigateTo { get; set; } = "/Clubs";
+
+    private Club _newClub = new();
+    private bool _isSubmitting;
+
+    private string _error = "";
+    private string _success = "";
+
+    private string _customCategory = "";
+    private string _customCategoryError = "";
+
+    private readonly string[] Categories =
+    {
+        "Arts", "Literature", "Technology", "Sports",
+        "Food", "Music", "Games", "Other"   // ✅ changed
+    };
+
+    private bool IsSelected(string category)
+        => string.Equals(_newClub.Category, category, StringComparison.OrdinalIgnoreCase);
+
+    private void SelectCategory(string category)
+    {
+        _newClub.Category = category;
+
+        // If they move away from Other, clear the custom input + error
+        if (!IsSelected("Other"))
+        {
+            _customCategory = "";
+            _customCategoryError = "";
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        _error = "";
+        _success = "";
+        _customCategoryError = "";
+        _isSubmitting = true;
+
+        try
+        {
+            // ✅ If Other is selected, require a custom category and send it as the club category
+            if (IsSelected("Other"))
+            {
+                var trimmed = (_customCategory ?? "").Trim();
+
+                if (string.IsNullOrWhiteSpace(trimmed))
+                {
+                    _customCategoryError = "Please enter a category name.";
+                    return;
+                }
+
+                _newClub.Category = trimmed;
+            }
+
+            await ClubServiceClient.SendMessageAsync(_newClub);
+
+            _success = "Club created!";
+            var created = _newClub;
+
+            _newClub = new Club();
+            _customCategory = "";
+
+            if (OnCreated.HasDelegate)
+                await OnCreated.InvokeAsync(created);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        if (!string.IsNullOrWhiteSpace(CancelNavigateTo))
+            Nav.NavigateTo(CancelNavigateTo);
+        else
+        {
+            _newClub = new Club();
+            _customCategory = "";
+            _customCategoryError = "";
+        }
+    }
+}

@@ -1,0 +1,53 @@
+﻿@page "/Login"
+@using System.Security.Claims
+@using BlazorClubClient.Services
+@using BlazorClubClient.Services.Contracts
+@inject NavigationManager NavMgr
+@inject IUserService _userServiceClient
+@rendermode InteractiveServer
+
+<PageTitle>Login</PageTitle>
+
+<div class="auth-page">
+    <AuthorizeView>
+        <NotAuthorized>
+            <h1 class="title">Sign in</h1>
+
+            <div class="form">
+                <input type="email" placeholder="Email" @bind="email" />
+                <input type="password" placeholder="Password" @bind="password" />
+
+                @if (!string.IsNullOrEmpty(errorLabel))
+                {
+                    <div class="error">@errorLabel</div>
+                }
+
+                <button class="auth-btn" @onclick="LoginAsync">Sign in</button>
+            </div>
+        </NotAuthorized>
+
+        <Authorized Context="apiauth">
+            <h3>Welcome, @apiauth.User.FindFirstValue("username")</h3>
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    private string email = "oksana@gmail.com";
+    private string password = "Oksanathebest123!";
+    private string errorLabel;
+
+    private async Task LoginAsync()
+    {
+        errorLabel = string.Empty;
+        try
+        {
+            await _userServiceClient.Login(email, password);
+            NavMgr.NavigateTo("/Clubs");
+        }
+        catch (Exception e)
+        {
+            errorLabel = e.Message;
+        }
+    }
+}

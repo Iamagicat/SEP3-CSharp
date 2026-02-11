@@ -1,0 +1,47 @@
+@page "/Registration"
+@using BlazorClubClient.Services
+@using BlazorClubClient.Services.Contracts
+@inject NavigationManager NavMgr
+@inject IUserService UserService
+@rendermode InteractiveServer
+
+
+<PageTitle>Registration</PageTitle>
+<!-- inject UserServiceClient UserService -->
+@if (!string.IsNullOrEmpty(Message))
+{
+    <pre>@Message</pre>
+}
+
+<div class="auth-page">
+    <h1 class="title">Sign up for FindMyClub</h1>
+    
+    <div class="form">
+        <input class="auth-btn" placeholder="Username" @bind="username"/> 
+        <input class="auth-btn"  placeholder="Email" @bind="email" />
+        <input class="auth-btn" placeholder="Password" type="password" @bind="password" />
+        
+        <button class="auth-btn" @onclick="RegisterUser">Submit</button>
+    </div>
+</div>
+
+
+@code {
+    string username = "lizochek";
+    string email = "lizochek@gmail.com";
+    string password= "Lizochek12345678!!";
+    string Message;
+
+    private async Task RegisterUser()
+    {
+        try
+        {
+            await UserService.Register(username, email, password);
+            Message = "Account created successfully. You can now log in";
+        }
+        catch (Exception e)
+        {
+            Message = e.Message;
+        }
+    }
+}

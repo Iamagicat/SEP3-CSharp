@@ -1,0 +1,112 @@
+﻿@inherits LayoutComponentBase
+@inject Auth.AuthViewProvider AuthViewProvider
+@inject NavigationManager NavManager
+
+<div class="page @BodyClass">
+    <nav class="top-nav">
+        <div class="nav-container">
+            <div class="nav-brand">
+                @if (DisableNav)
+                {
+                    <span class="nav-brand-text">FindMyClub</span>
+                }
+                else
+                {
+                    <a href="/clubs">FindMyClub</a>
+                }
+            </div>
+
+            <div class="nav-icons">
+                <AuthorizeView>
+                    <Authorized>
+                        <button class="icon-btn"
+                                title="Messages"
+                                @onclick="GoToChats">
+                            <span class="bi bi-chat"></span>
+                        </button>
+
+                        <button class="icon-btn" title="Create"
+                                @onclick="GoToCreateClub">
+                            <span class="bi bi-plus-lg"></span>
+                        </button>
+
+                        <div class="profile-wrapper">
+                            <button type="button"
+                                    class="icon-btn @(isProfileMenuOpen ? "active" : "")"
+                                    title="Profile"
+                                    @onclick="ToggleProfileMenu">
+                                <span class="bi bi-person"></span>
+                            </button>
+
+                            @if (isProfileMenuOpen)
+                            {
+                                <div class="profile-dropdown">
+                                    <button type="button" class="dropdown-item" @onclick="GoToProfile">My Profile</button>
+                                    <button type="button" class="dropdown-item" @onclick="GoToMyClubs">My Clubs</button>
+                                    <button type="button" class="dropdown-item logout" @onclick="Logout">Log out</button>
+                                </div>
+                            }
+                        </div>
+                    </Authorized>
+                </AuthorizeView>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        @Body
+    </main>
+</div>
+
+@code {
+    private bool isProfileMenuOpen;
+
+
+private bool DisableNav
+{
+get
+{
+var path = new Uri(NavManager.Uri).AbsolutePath;
+
+return path is "/"  or "/Login" or "/Registration";
+}
+}
+
+private string BodyClass => DisableNav ? "no-nav" : "";
+
+    private void ToggleProfileMenu()
+    {
+        isProfileMenuOpen = !isProfileMenuOpen;
+    }
+
+    private void GoToProfile()
+    {
+        isProfileMenuOpen = false;
+        // NavManager.NavigateTo("/profile");
+    }
+
+    private void GoToMyClubs()
+    {
+        isProfileMenuOpen = false;
+        NavManager.NavigateTo("/ClubForm");
+    }
+
+    private void GoToChats()
+    {
+        isProfileMenuOpen = false;
+        NavManager.NavigateTo("/chats");
+    }
+
+    private void GoToCreateClub()
+    {
+        isProfileMenuOpen = false;
+        NavManager.NavigateTo("/ClubForm");
+    }
+
+    private async Task Logout()
+    {
+        isProfileMenuOpen = false;
+        await AuthViewProvider.MarkAsNotAuthenticated();
+        NavManager.NavigateTo("/", true);
+    }
+}

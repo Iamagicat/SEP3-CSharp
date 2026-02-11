@@ -1,0 +1,44 @@
+﻿### Requirements for it to work:
+# - The server must be running on localhost:5240
+# - 2 Collections must exist in MongoDB: "chats" and "messages"
+### 1) Create a new Chat
+POST http://localhost:5240/api/Chat
+Content-Type: application/json
+
+{
+  "clubId": 2,
+  "ownerUserId": 2,
+  "clientUserId": 1
+}
+
+### 2) Check response body for created Chat ID
+# it will look like something like this:
+# {
+#   "id": "656f9c2ac9e4c1234abc5678",
+#   "clubId": 1,
+#   "ownerUserId": 10,
+#   "clientUserId": 20,
+#   ...
+# }
+
+### 3) Send message to the chat
+POST http://localhost:5240/api/Message
+Content-Type: application/json
+
+{
+  "chatId": "693a5a48d54f4e9107655ec2",
+  "senderUserId": 10,
+  "senderRole": 0,
+  "content": "test from http for signalr"
+}
+
+### 4) All Messages from Chat
+GET http://localhost:5240/api/chats/693a5a48d54f4e9107655ec2/messages
+
+### 5) Get The Message ID From The Last Response Like Before
+
+### 6) One Message by ID from Chat, Enter the Message ID from previous response
+GET http://localhost:5240/api/Message/69335e45975d7bed35d94320
+
+### 7) Get All Chats for User with ID 1
+GET http://localhost:5240/api/Chat/user/1

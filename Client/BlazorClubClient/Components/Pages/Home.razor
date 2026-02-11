@@ -1,0 +1,14 @@
+﻿@page "/"
+@inject NavigationManager NavMgr
+@rendermode InteractiveServer
+
+<PageTitle>Home</PageTitle>
+
+<div class="home">
+        <h1 id="title">Welcome to FindMyClub</h1>
+
+        <div class="auth-buttons">
+            <button class="auth-btn" @onclick='() => NavMgr.NavigateTo("/Login")'>Sign in</button>
+            <button class="auth-btn" @onclick='() => NavMgr.NavigateTo("/Registration")'>Sign up</button>
+        </div>
+</div>

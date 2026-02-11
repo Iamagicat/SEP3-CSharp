@@ -1,0 +1,20 @@
+﻿.chat-spinner {
+  height: 60vh;
+}
+
+.chat-page {
+  height: 100vh;
+}
+
+.chat-column {
+  height: 100vh;
+}
+
+.chat-header-avatar {
+  width: 40px;
+  height: 40px;
+}
+
+.chat-bubble {
+  max-width: 75%;
+}

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Shared\APIContracts\APIContracts.csproj" />
+        <ProjectReference Include="..\..\Shared\Entities\Entities.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.10" />
+        <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="9.0.10" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Update="Components\Chat\Chat.css">
+        <DependentUpon>Chat.razor</DependentUpon>
+      </None>
+      <None Update="Components\Chat\ChatDetail.css">
+        <DependentUpon>ChatDetail.razor</DependentUpon>
+      </None>
+    </ItemGroup>
+
+</Project>

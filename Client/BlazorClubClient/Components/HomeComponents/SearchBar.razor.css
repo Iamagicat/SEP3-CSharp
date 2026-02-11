@@ -1,0 +1,17 @@
+﻿.search-section {
+  margin-bottom: 1.5rem;
+}
+
+.search-bar {
+  width: 100%;
+  padding: 1rem 1.25rem;
+  border: 2px solid #d0d0d0;
+  border-radius: 12px;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s;
+  background-color: white;
+}
+
+.search-bar:focus {
+  border-color: #666; }

@@ -1,0 +1,51 @@
+﻿@namespace BlazorClubClient.Components.HomeComponents
+
+<div class="filters-section">
+    <div class="filter-dropdown">
+        <select class="filter-select" @bind="SelectedLocation" @bind:after="OnFilterChanged">
+            <option value="">All Locations</option>
+            @foreach (var location in Locations)
+            {
+                <option value="@location">@location</option>
+            }
+        </select>
+    </div>
+    <div class="filter-dropdown">
+        <select class="filter-select" @bind="SelectedCategory" @bind:after="OnFilterChanged">
+            <option value="">All Categories</option>
+            @foreach (var category in Categories)
+            {
+                <option value="@category">@category</option>
+            }
+        </select>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public List<string> Locations { get; set; } = new();
+
+    [Parameter]
+    public List<string> Categories { get; set; } = new();
+
+    [Parameter]
+    public EventCallback<FilterValues> OnFiltersChanged { get; set; }
+
+    private string SelectedLocation { get; set; } = "";
+    private string SelectedCategory { get; set; } = "";
+
+    private async Task OnFilterChanged()
+    {
+        await OnFiltersChanged.InvokeAsync(new FilterValues
+        {
+            Location = SelectedLocation,
+            Category = SelectedCategory
+        });
+    }
+
+    public class FilterValues
+    {
+        public string Location { get; set; } = "";
+        public string Category { get; set; } = "";
+    }
+}

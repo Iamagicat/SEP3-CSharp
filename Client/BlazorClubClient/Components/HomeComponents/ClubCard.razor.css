@@ -1,0 +1,191 @@
+﻿.club-card {
+  background: white;
+  border: 1px solid
+  #e0e0e0;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+
+.club-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.card-image {
+  width: 100%;
+  height: 180px;
+  background: linear-gradient(135deg,
+  #e8eaf6 0%,
+  #c5cae9 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 7rem;
+}
+
+.image-placeholder {
+  color:
+      #7986cb;
+}
+
+.card-body {
+  padding: 16px;
+}
+
+.card-title {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color:
+      #212121;
+}
+
+.card-location {
+  margin: 0;
+  font-size: 14px;
+  color:
+      #757575;
+}
+
+/* Modal Styles */
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.modal-container {
+  background: white;
+  border-radius: 12px;
+  max-width: 600px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+}
+
+.modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: white;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 10;
+}
+
+.modal-close:hover {
+  background:
+      #f5f5f5;
+}
+
+.modal-image {
+  width: 100%;
+  height: 250px;
+  background: linear-gradient(135deg,
+  #e8eaf6 0%,
+  #c5cae9 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color:
+      #7986cb;
+  font-size: 11rem;
+}
+
+.modal-content {
+  padding: 24px;
+}
+
+.modal-title {
+  margin: 0 0 12px 0;
+  font-size: 28px;
+  font-weight: 700;
+  color:
+      #212121;
+}
+
+.modal-location {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  color:
+      #757575;
+}
+
+.modal-category {
+  display: inline-block;
+  background:
+      #e3f2fd;
+  color:
+      #1976d2;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 24px;
+}
+
+.modal-description {
+  margin-bottom: 24px;
+}
+
+.modal-description h4 {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color:
+      #424242;
+}
+
+.modal-description p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color:
+      #616161;
+}
+
+.contact-button {
+  width: 100%;
+  padding: 14px;
+  background:
+      #1976d2;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.contact-button:hover {
+  background:
+      #1565c0;
+}
+
+@media (max-width: 640px) {
+  .modal-container {
+    margin: 0;
+    max-height: 100vh;
+    border-radius: 0;
+  }
+}

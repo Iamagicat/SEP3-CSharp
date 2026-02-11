@@ -1,0 +1,77 @@
+﻿@namespace BlazorClubClient.Components.HomeComponents
+@using Entities
+
+<div class="club-card" @onclick="OpenModal">
+    <div class="card-image">
+        @GetCategoryIcon(Club?.Category)
+    </div>
+    <div class="card-body">
+        <div class="card-title">@Club?.Name</div>
+        <div class="card-location">📍 @Club?.Location</div>
+        <div class="card-type">@Club?.Category</div>
+    </div>
+</div>
+
+@if (isModalOpen)
+{
+    <div class="modal-backdrop" @onclick="CloseModal">
+        <div class="modal-container" @onclick:stopPropagation="true">
+            <button class="modal-close" @onclick="CloseModal" @onclick:stopPropagation="true">
+                <i class="bi bi-x-lg"></i>
+            </button>
+
+            <div class="modal-image">
+                @GetCategoryIcon(Club?.Category)
+            </div>
+
+            <div class="modal-content">
+                <div class="modal-title">@Club?.Name</div>
+                <div class="modal-location">📍 @Club?.Location</div>
+                <div class="modal-category">@Club?.Category</div>
+
+                <div class="modal-description">
+                    <h4>Description</h4>
+                    <p>@(Club?.Description ?? "No description available")</p>
+                </div>
+
+                <button class="contact-button">Contact Club Owner</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Club? Club { get; set; }
+
+
+    private bool isModalOpen = false;
+
+    private void OpenModal()
+    {
+        isModalOpen = true;
+    }
+
+    private void CloseModal()
+    {
+        isModalOpen = false;
+    }
+    private RenderFragment GetCategoryIcon(string? category)
+    {
+        return category?.ToLower() switch
+        {
+            "sports" => @<i class="bi bi-trophy-fill"></i>,
+            "music" => @<i class="bi bi-music-note-beamed"></i>,
+            "arts" => @<i class="bi bi-palette-fill"></i>,
+            "technology" => @<i class="bi bi-laptop-fill"></i>,
+            "games" => @<i class="bi bi-controller"></i>,
+            "literature" or "reading" => @<i class="bi bi-book-fill"></i>,
+            "food" => @<i class="bi bi-cup-hot-fill"></i>,
+            "travel" => @<i class="bi bi-airplane-fill"></i>,
+            "photography" => @<i class="bi bi-camera-fill"></i>,
+            "fitness" => @<i class="bi bi-heart-pulse-fill"></i>,
+            "dance" => @<i class="bi bi-music-player-fill"></i>,
+            _ => @<i class="bi bi-people-fill"></i> // Default icon
+        };
+    }
+}

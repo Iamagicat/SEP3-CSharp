@@ -1,0 +1,343 @@
+﻿@page "/chats/{ChatId}"
+@rendermode InteractiveServer
+
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Web
+@using BlazorClubClient.Services.Contracts
+@using Entities
+@using Microsoft.AspNetCore.SignalR.Client
+@using ChatEntity = Entities.Chat
+@using MessageEntity = Entities.Message
+@using SEP3.DTOs.Message
+
+@inject IChatService ChatService
+@inject IMessageService MessageService
+
+@implements IAsyncDisposable
+
+
+@if (isLoading)
+{
+    <div class="d-flex justify-content-center align-items-center chat-spinner">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else if (!isAuthenticated || !userIdLoggedIn.HasValue)
+{
+    <div class="container py-4">
+        <a href="/chats" class="btn btn-link px-0 mb-3">&larr; Back to chats</a>
+        <div class="alert alert-warning">
+            You must be logged in to view this chat.
+        </div>
+    </div>
+}
+else if (chat is null)
+{
+    <div class="container py-4">
+        <a href="/chats" class="btn btn-link px-0 mb-3">&larr; Back to chats</a>
+        <div class="alert alert-danger">
+            Chat not found.
+        </div>
+    </div>
+}
+else
+{
+<div class="container-fluid chat-page">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-md-10 col-sm-12 d-flex flex-column chat-column">
+
+                <div class="d-flex align-items-center border-bottom bg-white px-3 py-2">
+                    <a href="/chats" class="btn btn-link px-0 me-2">
+                        <i class="bi bi-arrow-left"></i>
+                    </a>
+
+                    <div class="rounded-circle bg-secondary me-3 chat-header-avatar"></div>
+
+
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">
+                            Chat @chat.Id
+                        </div>
+                        <small class="text-muted">
+                            Club @chat.ClubId
+                        </small>
+                    </div>
+                </div>
+
+                <div class="text-muted small px-3 pt-2">
+                    ChatId: @ChatId, Messages: @messages.Count
+                </div>
+
+                <div class="flex-grow-1 bg-light px-3 py-3 overflow-auto" id="messagesContainer">
+                    @if (messages.Count == 0)
+                    {
+                        <div class="text-muted text-center mt-4">
+                            No messages yet. Start the conversation.
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var msg in messages.OrderBy(m => m.SentAt))
+                        {
+                            bool isMine = msg.SenderUserId == currentUserId;
+
+                            <div class="d-flex mb-2 @(isMine ? "justify-content-end" : "justify-content-start")">
+                                <div class="d-inline-block px-3 py-2 rounded-3 chat-bubble
+                                            @(isMine ? "bg-primary text-white" : "bg-white border")">
+                                    <div>@msg.Content</div>
+                                    <div class="small opacity-75 mt-1 text-end">
+                                        @msg.SentAt.ToLocalTime().ToShortTimeString()
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+
+                <div class="border-top bg-white px-3 py-2">
+                    <div class="input-group">
+                        <input class="form-control"
+                               placeholder="Type a message..."
+                               @bind="newMessageText"
+                               @bind:event="oninput"
+                               @onkeydown="OnKeyDown" />
+
+                        <button class="btn btn-primary"
+                                type="button"
+                                @onclick="SendAsync">
+                            <i class="bi bi-send"></i>
+                        </button>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="text-danger small mt-1">@errorMessage</div>
+                    }
+                </div>
+
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string ChatId { get; set; } = string.Empty;
+    [CascadingParameter] public Task<AuthenticationState> State { get; set; } = default!;
+    
+    //auth state
+    private bool isAuthenticated;
+    private int? userIdLoggedIn;
+
+    //uses real values after auth loads
+    private int currentUserId;
+    private SenderRole currentUserRole = SenderRole.CLIENT;
+
+    private ChatEntity? chat;
+    private List<MessageEntity> messages = new();
+    private string? newMessageText;
+    private bool isLoading = true;
+
+    private HubConnection? hubConnection;
+    private string? joinedChatId;
+
+    private string? errorMessage;
+
+    // TODO: move to config later
+    private const string ApiBaseUrl = "http://localhost:5240";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        await LoadLoggedInUserAsync();
+
+        if (!isAuthenticated || !userIdLoggedIn.HasValue)
+        {
+            isLoading = false;
+            return;
+        }
+
+        currentUserId = userIdLoggedIn.Value;
+
+        //load chat + messages
+        chat = await ChatService.GetChatByIdAsync(ChatId);
+        messages = new List<MessageEntity>();
+
+        if (chat is not null)
+        {
+            try
+            {
+                messages = await MessageService.GetMessagesByChatAsync(ChatId);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("GetMessagesByChatAsync error: " + ex);
+                messages = new List<MessageEntity>();
+            }
+
+            //ensure hub exists + connected once
+            await EnsureHubConnectedAsync();
+            //switch group to current chat
+            await SwitchGroupAsync(ChatId);
+        }
+
+        isLoading = false;
+    }
+
+    private async Task LoadLoggedInUserAsync()
+    {
+        var authenticationState = await State;
+        var user = authenticationState.User;
+
+        if (user.Identity is null || !user.Identity.IsAuthenticated)
+        {
+            isAuthenticated = false;
+            userIdLoggedIn = null;
+            return;
+        }
+
+        isAuthenticated = true;
+
+        var idClaim =
+            user.FindFirst(ClaimTypes.NameIdentifier) ??
+            user.FindFirst("userId");
+
+        if (idClaim is null || !int.TryParse(idClaim.Value, out var id))
+        {
+            userIdLoggedIn = null;
+            return;
+        }
+
+        userIdLoggedIn = id;
+
+        //if we need to do anything with roles later
+        // var role = user.FindFirst(ClaimTypes.Role)?.Value ?? user.FindFirst("role")?.Value;
+        // currentUserRole = role switch
+        // {
+        //     "CLIENT" => SenderRole.CLIENT,
+        //     "ADMIN" => SenderRole.ADMIN,
+        //     _ => SenderRole.CLIENT
+        // };
+    }
+
+    private async Task EnsureHubConnectedAsync()
+    {
+        if (hubConnection is not null &&
+            (hubConnection.State == HubConnectionState.Connected ||
+             hubConnection.State == HubConnectionState.Connecting ||
+             hubConnection.State == HubConnectionState.Reconnecting))
+        {
+            return;
+        }
+
+        if (hubConnection is null)
+        {
+            hubConnection = new HubConnectionBuilder()
+                .WithUrl($"{ApiBaseUrl}/hubs/chat")
+                .WithAutomaticReconnect()
+                .Build();
+
+            hubConnection.On<MessageEntity>("MessageCreated", msg =>
+            {
+                if (msg.ChatId == ChatId)
+                {
+                    messages.Add(msg);
+                    _ = InvokeAsync(StateHasChanged);
+                }
+            });
+        }
+
+        try
+        {
+            await hubConnection.StartAsync();
+            Console.WriteLine("Chat hub connected.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("SignalR start failed: " + ex);
+            errorMessage = "Real-time connection failed.";
+        }
+    }
+
+    private async Task SwitchGroupAsync(string newChatId)
+    {
+        if (hubConnection is null || hubConnection.State != HubConnectionState.Connected)
+            return;
+
+        try
+        {
+            if (!string.IsNullOrEmpty(joinedChatId) && joinedChatId != newChatId)
+            {
+                await hubConnection.SendAsync("LeaveChat", joinedChatId);
+            }
+
+            await hubConnection.SendAsync("JoinChat", newChatId);
+            joinedChatId = newChatId;
+
+            Console.WriteLine($"Joined chat group {newChatId}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Join/Leave group failed: " + ex);
+            errorMessage = "Failed to join the chat channel.";
+        }
+    }
+
+    private async Task SendAsync()
+    {
+        errorMessage = null;
+
+        if (chat is null || string.IsNullOrWhiteSpace(newMessageText))
+            return;
+
+        var dto = new CreateMessageDTO
+        {
+            ChatId = chat.Id!,
+            SenderUserId = currentUserId,
+            SenderRole = currentUserRole,
+            Content = newMessageText
+        };
+
+        try
+        {
+            await MessageService.CreateMessageAsync(dto);
+
+            // Clear input; message list updates through SignalR event
+            newMessageText = string.Empty;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("SendAsync error: " + ex);
+            errorMessage = "Failed to send message.";
+        }
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            _ = SendAsync();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (hubConnection is not null)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(joinedChatId))
+                    await hubConnection.SendAsync("LeaveChat", joinedChatId);
+
+                await hubConnection.DisposeAsync();
+            }
+            catch { }
+        }
+    }
+}

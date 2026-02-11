@@ -1,0 +1,12 @@
+﻿
+@page "/ClubForm"
+@using BlazorClubClient.Components.HomeComponents
+@rendermode InteractiveServer
+
+<PageTitle>Create Club</PageTitle>
+<style>
+    input, textarea {
+        width: 100% !important;
+    }
+</style>
+<CreateClubForm CancelNavigateTo="/Clubs" />
